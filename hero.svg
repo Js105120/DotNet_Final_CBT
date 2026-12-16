@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 260"><defs>
+<linearGradient id="top" x2="1" y2="1"><stop stop-color="#c2c8ff"/><stop offset=".45" stop-color="#938cff"/><stop offset="1" stop-color="#6452eb"/></linearGradient>
+<linearGradient id="side"><stop stop-color="#6649ff"/><stop offset=".5" stop-color="#9485ff"/><stop offset=".501" stop-color="#4835c7"/><stop offset="1" stop-color="#271d85"/></linearGradient>
+<pattern id="grid" width="80" height="40" patternUnits="userSpaceOnUse"><path d="M0 20L40 0 80 20 40 40Z" stroke="#a5bdff" stroke-width=".8" opacity=".24" fill="none"/></pattern>
+<g id="chip"><path d="M93 91V110Q93 117 103 122L208 176Q215 180 224 176L329 122Q339 117 339 110V91" fill="url(#side)" stroke="#c3c4ff" stroke-width="1"/><path d="M101 81L205 29Q216 24 227 29L331 81Q347 90 331 99L227 152Q216 158 205 152L101 99Q85 90 101 81Z" fill="url(#top)" stroke="#e9eaff" stroke-width="1.5"/><path d="M112 116l28 14" stroke="#c7f8ff" stroke-width="4" stroke-linecap="round"/></g></defs>
+<path fill="url(#grid)" d="M0 0H430V260H0z"/><use href="#chip" y="68" opacity=".56"/><use href="#chip" y="34" opacity=".8"/><use href="#chip"/>
+<path d="M187 69l-41 6 10 23M244 110l42-7-11-23M207 114l19-50" stroke="white" fill="none" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<g fill="#88edff"><path d="M60 73l4 12 11 3-11 4-4 12-4-12-11-4 11-3zM348 165l3 9 10 3-10 3-3 10-3-10-10-3 10-3z"/><circle cx="335" cy="38" r="4"/><circle cx="87" cy="170" r="3"/></g></svg>
