@@ -82,7 +82,36 @@ function select(key,label,items){
 function catalog(k){
  return title(nav[k],k==='wrong'?'다시 맞히면 목록에서 빠지고 과거 시험 결과는 유지됩니다.':k==='original'?'사진 14장 · 인쇄 문항 47개 · 필기는 정답으로 사용하지 않았습니다.':'단원이나 유형을 선택하고 직접 답을 입력하세요.')+
  `<div class="filters"><input type="search" placeholder="문제, 코드, ID 검색" aria-label="문제 검색" value="${esc(filters.search)}" data-filter="search">
- ${select('ch','전체 단원',chapters)}${select('l','전체 개념',Object.fromEntries(lessons.map(l=>[l.id,l.title])))}${select('t','전체 유형',kinds)}${select('d','난이도',{'기초':'기초','보통':'보통','심화':'심화'})}${k==='original'?'':select('o','전체 출처',{original:'원문',generated:'신규'})}${select('s','풀이 상태',{new:'미풀이',done:'풀이 완료',star:'북마크',review:'검토 제외',self:'자기채점',pending:'채점 대기'})}${btn('reset','초기화')}</div><div id="list"></div>`
+ ${select('ch','전체 단원',chapters)}${select('l','전체 개념',Object.fromEntries(lessons.map(l=>[l.id,l.title])))}${select('t','전체 유형',kinds)}${select('d','난이도',{'기초':'기초','보통':'보통','심화':'심화'})}${k==='original'?'':select('o','전체 출처',{original:'원문',generated:'신규'})}${select('s','풀이 상태',{new:'미풀이',done:'풀이 완료',star:'북마크',review:'검토 제외',self:'자기채점',pending:'채점 대기'})}${btn('reset','필터 초기화')}</div><div id="list"></div>`
+}
+const originals=bank.filter(q=>q.originKind==='original');
+function askOriginalReset(){
+ const n=originals.filter(q=>own(state.practice,q.id)).length;
+ const wrong=originals.filter(q=>state.wrong[q.id]).length;
+ if(!n&&!wrong)return toast('원문 문제는 모두 미풀이 상태입니다.');
+ dialog.innerHTML=`<h2>원문 풀이 초기화</h2>
+ <p><b>${esc(user)}</b> 프로필에서 필터와 관계없이 원문 ${originals.length}문항 전체를 미풀이로 돌립니다.</p>
+ <p>작성 중인 답안과 채점·열람 기록 ${n}건이 삭제됩니다. 이 작업은 되돌릴 수 없습니다.</p>
+ ${wrong?'<label><input type="checkbox" id="clearOriginalWrong"> 오답노트에서도 원문 '+wrong+'문항 삭제</label>':''}
+ <p class="muted">북마크, 강의 진도, 신규 문제 풀이와 시험 기록은 유지됩니다.</p>
+ <div class="row between">${btn('close','취소','','autofocus')}${btn('confirm-original','초기화하기','primary')}</div>`;
+ dialog.showModal();
+}
+function resetOriginals(){
+ const clearWrong=$('#clearOriginalWrong')?.checked;
+ dialog.close();
+ if(current()[0]!=='original')return;
+ const next=readStore();
+ for(const {id} of originals){
+  delete next.practice[id];
+  if(clearWrong)delete next.wrong[id];
+ }
+ try{ls.setItem(storageKey(),JSON.stringify(next))}
+ catch{return toast('기록을 저장할 수 없어 초기화하지 못했습니다.')}
+ state=next;
+ if(clearWrong&&byId[fromWrong]?.originKind==='original')fromWrong='';
+ filters={};page=0;render(true);
+ toast('원문 '+originals.length+'문항을 미풀이로 초기화했습니다.');
 }
 function showList(){
  const f=filters;
@@ -91,7 +120,7 @@ function showList(){
  return (mode!=='original'||q.originKind==='original')&&(mode!=='wrong'||state.wrong[q.id])&&(!f.ch||q.chapterId===f.ch)&&(!f.t||q.type===f.t)&&(!f.o||q.originKind===f.o)&&(!f.l||q.relatedLessonId===f.l)&&(!f.d||q.difficulty===f.d)&&(!f.s||({new:!d?.done,done:d?.done,star:state.marks[q.id],review:q.needsReview,self:q.type==='S',pending:q.type==='S'&&d?.done&&d.score==null})[f.s])&&(!f.search||[q.prompt,q.id,q.code,lessonMap[q.relatedLessonId].title,...q.sourceRefs,...q.options.map(o=>o.text)].join(' ').toLowerCase().includes(f.search.toLowerCase()))
  }).map(q=>q.id);
  let max=Math.ceil(list.length/15);page=Math.min(page,Math.max(0,max-1));
- $('#list').innerHTML=`<div class="row between section"><b>${list.length}문항</b>${list.length?link('q/'+list[0],'첫 문제 풀기 →','btn primary'):''}</div><div class="box compact">${rows(list.slice(page*15,page*15+15).map(id=>{
+ $('#list').innerHTML=`<div class="row between section"><b>${list.length}문항</b><div class="row">${mode==='original'?btn('reset-original','원문 풀이 초기화'):''}${list.length?link('q/'+list[0],'첫 문제 풀기 →','btn primary'):''}</div></div><div class="box compact">${rows(list.slice(page*15,page*15+15).map(id=>{
  const q=byId[id],d=state.practice[id];
  return link('q/'+id,`<div><small>${id}　 ${lessonMap[q.relatedLessonId].title} · ${kinds[q.type]} · ${q.difficulty} ${q.needsReview?' · 검토 제외':q.type==='S'?' · 자기채점':''}</small><div>${esc(q.type==='O'&&q.originKind==='generated'?q.code.replace(/class Program \{|static void Main\(\)\{/g,'').trim().slice(0,80):q.prompt)}</div></div>${state.marks[id]?icon('star'):''}${pill(d?.done?d.score==null?'열람':d.score===1?'정답':'복습':written(q,d)?'작성':'미풀이')}`,'entry')}
  ))||'<div class="empty">조건에 맞는 문제가 없습니다.</div>'}</div>${max>1?`<div class="row between">${btn('page:-1','이전','',''+(!page?'disabled':''))}${page+1} / ${max}${btn('page:1','다음','',page+1>=max?'disabled':'')}</div>`:''}`
@@ -230,6 +259,8 @@ document.addEventListener('click',ev=>{
  case 'wrap':b.closest('.code').querySelector('pre').classList.toggle('wrap');return;
  case 'page':page+=Number(k);showList();window.scrollTo(0,0);return;
  case 'reset':filters={};page=0;render(true);return;
+ case 'reset-original':return askOriginalReset();
+ case 'confirm-original':return resetOriginals();
  case 'star':state.marks[k]=!state.marks[k];break;
  case 'complete':state.completed[k]=!state.completed[k];toast(state.completed[k]?'강의를 완료했습니다.':'완료 표시를 취소했습니다.');break;
  case 'check':{
